@@ -199,9 +199,35 @@
   margin-top: 32px;
 }
 
+.blog-content h1 {
+  font-size: 1.9em;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 1.6em 0 13px;
+  color: #1a1a1a;
+}
+
+.blog-content h3 {
+  font-family: Manrope, sans-serif;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 1.4em 0 13px;
+  color: #1a1a1a;
+}
+
+/* Vertical rhythm: the gap under a title is set by the title alone, so it
+   is the same whether a paragraph, list, box or quote follows. */
+.blog-content :is(h1, h2, h3) + :is(p, ul, ol, blockquote, pre, .blog-box) {
+  margin-top: 0;
+}
+
 .blog-content p {
   margin: 0 0 1.1em;
 }
+
+/* A list reads as part of the sentence that introduces it */
+.blog-content :not(li) > p + :is(ul, ol) { margin-top: -0.6em; }
 
 /* Ordered/unordered lists — tight, Notion-style spacing */
 .blog-content ol,
@@ -246,6 +272,18 @@
 
 /* Inline links in content: quiet crossfade. Muted tan underline at rest;
    on hover the underline fades out as the tan box fades in. */
+/* Blocks that are link targets (ids set in the editor) stop below the nav */
+.blog-content p[id],
+.blog-content ul[id],
+.blog-content ol[id],
+.blog-content blockquote[id],
+.blog-content pre[id],
+.blog-content figure[id],
+.blog-content .blog-box[id],
+.blog-content h3[id] {
+  scroll-margin-top: 110px;
+}
+
 /* Links are DeepMind blue: #0053d6, the single fill colour of the
    2019-2023 DeepMind logo (read from the logo's SVG). */
 .blog-content a {

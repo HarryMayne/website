@@ -109,12 +109,14 @@ function renderNode(node) {
   }
 
   const children = (node.content || []).map(renderNode).join('')
+  // Linkable blocks carry an optional id (see extensions/heading-anchor.js)
+  const idAttr = node.attrs?.id ? ` id="${esc(node.attrs.id)}"` : ''
 
   switch (node.type) {
     case 'doc':
       return children
     case 'paragraph':
-      return `<p>${children}</p>\n`
+      return `<p${idAttr}>${children}</p>\n`
     case 'heading': {
       const level = node.attrs?.level || 2
       const id = node.attrs?.id
@@ -123,15 +125,15 @@ function renderNode(node) {
       return `<h${level}${id ? ` id="${esc(id)}"` : ''}>${children}</h${level}>\n`
     }
     case 'bulletList':
-      return `<ul>\n${children}</ul>\n`
+      return `<ul${idAttr}>\n${children}</ul>\n`
     case 'orderedList':
-      return `<ol>\n${children}</ol>\n`
+      return `<ol${idAttr}>\n${children}</ol>\n`
     case 'listItem':
       return `<li>${children}</li>\n`
     case 'blockquote':
-      return `<blockquote>\n${children}</blockquote>\n`
+      return `<blockquote${idAttr}>\n${children}</blockquote>\n`
     case 'codeBlock':
-      return `<pre><code>${children}</code></pre>\n`
+      return `<pre${idAttr}><code>${children}</code></pre>\n`
     case 'horizontalRule':
       return '<hr/>\n'
     case 'hardBreak':
@@ -139,7 +141,7 @@ function renderNode(node) {
     case 'mathInline':
       return `\\(${node.attrs?.latex || ''}\\)`
     case 'mathDisplay':
-      return `<p style="text-align: center; margin: 1.5em 0;">$$${node.attrs?.latex || ''}$$</p>\n`
+      return `<p${idAttr} style="text-align: center; margin: 1.5em 0;">$$${node.attrs?.latex || ''}$$</p>\n`
     case 'sidenote': {
       const n = sidenoteLabel(node.attrs?.number || 1)
       // Content is HTML (rich text). The note is a <span>, not an <aside>,
@@ -158,7 +160,7 @@ function renderNode(node) {
       // Convert draft asset paths to published paths
       const pubSrc = src.replace(/^\/api\/drafts\/[^/]+\/assets\//, 'assets/' + getSlugFromSrc(src) + '/')
       // Caption is HTML (rich text), pass through directly
-      return `<figure class="${cls}">\n  <img src="${esc(pubSrc)}" alt="${esc(alt)}" loading="lazy"/>\n  <figcaption>${caption}</figcaption>\n</figure>\n`
+      return `<figure${idAttr} class="${cls}">\n  <img src="${esc(pubSrc)}" alt="${esc(alt)}" loading="lazy"/>\n  <figcaption>${caption}</figcaption>\n</figure>\n`
     }
     case 'citation':
       return '' // handled separately
@@ -166,7 +168,7 @@ function renderNode(node) {
       const color = normalizeBoxColor(node.attrs?.color)
       // Indent children so a heading inside a box never matches the
       // top-level ^<h2> section-splitting regex in groupIntoSections()
-      return `<div class="blog-box blog-box-${color}">\n${indent(children.trim(), 2)}\n</div>\n`
+      return `<div${idAttr} class="blog-box blog-box-${color}">\n${indent(children.trim(), 2)}\n</div>\n`
     }
     case 'boxRow':
       return `<div class="blog-box-row">\n${indent(children.trim(), 2)}\n</div>\n`

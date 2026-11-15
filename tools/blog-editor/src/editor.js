@@ -8,7 +8,8 @@ import { MathInline, MathDisplay } from './extensions/math.js'
 import { Sidenote, scheduleSidenoteLayout } from './extensions/sidenote.js'
 import { SafeBackspace } from './extensions/safe-backspace.js'
 import { TextColor, TEXT_COLORS } from './extensions/text-color.js'
-import { AnchorHeading, ensureHeadingId } from './extensions/heading-anchor.js'
+import { AnchorHeading, BlockAnchors, ensureHeadingId, findBlockById, blockLabel } from './extensions/heading-anchor.js'
+import { setupBlockHandle, getLastCopiedId, flashBlock } from './utils/block-handle.js'
 import { setupFeedback } from './utils/feedback.js'
 import { Figure } from './extensions/figure.js'
 import { Box, BoxRow, BoxCell } from './extensions/box.js'
@@ -49,6 +50,7 @@ const editor = new Editor({
       heading: false,   // replaced by AnchorHeading (adds linkable ids)
     }),
     AnchorHeading.configure({ levels: [1, 2, 3] }),
+    BlockAnchors,
     TextColor,
     SafeBackspace,
     Link.configure({
@@ -273,21 +275,45 @@ function listHeadings() {
   return headings
 }
 
+// Link targets inside this post: every heading, plus any other block that
+// already has a link (copied with its hover handle).
+function listLinkTargets() {
+  const targets = []
+  editor.state.doc.descendants((node, pos) => {
+    const isHeading = node.type.name === 'heading'
+    if (isHeading ? node.textContent.trim() : node.attrs.id) {
+      targets.push({ level: isHeading ? node.attrs.level : 0, text: blockLabel(node), pos, id: node.attrs.id })
+    }
+  })
+  // The block whose link was just copied goes first
+  const copied = getLastCopiedId()
+  const i = copied ? targets.findIndex(t => t.id === copied) : -1
+  if (i > 0) targets.unshift(...targets.splice(i, 1))
+  if (i >= 0) targets[0].copied = true
+  return targets
+}
+
 // "Link to a section" list under the URL box
 function renderLinkSections() {
-  const headings = listHeadings()
+  const headings = listLinkTargets()
   linkSections.innerHTML = ''
   linkSections.style.display = headings.length ? '' : 'none'
   if (!headings.length) return
   const label = document.createElement('div')
   label.className = 'link-sections-label'
-  label.textContent = 'Or link to a section'
+  label.textContent = 'Or link to a part of this post'
   linkSections.appendChild(label)
   headings.forEach(h => {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = `link-section-item link-section-level-${h.level}`
     btn.textContent = h.text
+    if (h.copied) {
+      const tag = document.createElement('span')
+      tag.className = 'link-section-tag'
+      tag.textContent = 'Just copied'
+      btn.appendChild(tag)
+    }
     btn.addEventListener('click', () => {
       const selection = savedLinkSelection
       const id = ensureHeadingId(editor, h.pos)
@@ -386,9 +412,13 @@ document.getElementById('editor-content').addEventListener('click', e => {
       e.preventDefault()
       const href = link.getAttribute('href')
       if (href && href.startsWith('#')) {
-        // Section link: jump to the heading inside the editor
-        const target = document.getElementById(href.slice(1))
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        // Internal link: jump to the linked block inside the editor
+        const pos = findBlockById(editor, href.slice(1))
+        const target = pos === null ? null : editor.view.nodeDOM(pos)
+        if (target?.scrollIntoView) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          setTimeout(() => flashBlock(editor, pos), 450)   // once the scroll has settled
+        }
       } else if (href) {
         window.open(href, '_blank')
       }
@@ -418,25 +448,8 @@ function updateTOC() {
       ? h.text
       : '<span class="toc-placeholder">Empty heading</span>'
     const text = h.text ? escapeHTML(h.text) : display
-    const copy = h.text
-      ? `<button type="button" class="toc-copy" data-pos="${h.pos}" title="Copy a link to this section">#</button>`
-      : ''
-    return `<li class="toc-level-${h.level}"><a href="#" data-pos="${h.pos}">${text}</a>${copy}</li>`
+    return `<li class="toc-level-${h.level}"><a href="#" data-pos="${h.pos}">${text}</a></li>`
   }).join('')
-
-  tocList.querySelectorAll('.toc-copy').forEach(btn => {
-    btn.addEventListener('click', async e => {
-      e.preventDefault()
-      const id = ensureHeadingId(editor, parseInt(btn.dataset.pos))
-      if (!id) return
-      try { await navigator.clipboard.writeText(`#${id}`) } catch { /* clipboard blocked */ }
-      // updateTOC() re-rendered the list if an id was just assigned
-      const fresh = tocList.querySelector(`.toc-copy[data-pos="${btn.dataset.pos}"]`) || btn
-      fresh.textContent = 'Copied'
-      fresh.classList.add('toc-copied')
-      setTimeout(() => { fresh.textContent = '#'; fresh.classList.remove('toc-copied') }, 1500)
-    })
-  })
 
   tocList.querySelectorAll('a').forEach(a => {
     a.addEventListener('click', e => {
@@ -638,16 +651,38 @@ init()
 /*  Sidebar toggle                                                     */
 /* ------------------------------------------------------------------ */
 
+// Hide/show the left sidebar (button in the top bar, or Cmd+\). Remembered
+// between sessions.
+function setSidebarCollapsed(collapsed) {
+  document.body.classList.toggle('sidebar-collapsed', collapsed)
+  try { localStorage.setItem('blogEditor.sidebarCollapsed', collapsed ? '1' : '0') } catch { /* private mode */ }
+  const btn = document.getElementById('toggle-sidebar')
+  if (btn) btn.title = collapsed ? 'Show sidebar (Cmd+\\)' : 'Hide sidebar (Cmd+\\)'
+  setTimeout(scheduleSidenoteLayout, 250)   // after the slide transition
+}
+
 document.getElementById('toggle-sidebar')?.addEventListener('click', () => {
-  document.body.classList.toggle('sidebar-collapsed')
-  setTimeout(scheduleSidenoteLayout, 250)
+  setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'))
 })
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+    e.preventDefault()
+    setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'))
+  }
+})
+try { setSidebarCollapsed(localStorage.getItem('blogEditor.sidebarCollapsed') === '1') } catch { /* private mode */ }
 
 /* ------------------------------------------------------------------ */
 /*  Feedback                                                           */
 /* ------------------------------------------------------------------ */
 
 setupFeedback(document.getElementById('btn-feedback'), () => ({ slug: SLUG }))
+
+/* ------------------------------------------------------------------ */
+/*  Block handle (hover a block to copy a link to it)                  */
+/* ------------------------------------------------------------------ */
+
+setupBlockHandle(editor)
 
 document.getElementById('toggle-meta')?.addEventListener('click', function () {
   const panel = document.getElementById('metadata-form')

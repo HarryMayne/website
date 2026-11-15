@@ -651,6 +651,8 @@ class EditorHandler(SimpleHTTPRequestHandler):
         content = node.get("content", [])
         attrs = node.get("attrs", {})
         children = "".join(self._render_content(c, slug, depth + 1) for c in content)
+        # Linkable blocks carry an optional id (see extensions/heading-anchor.js)
+        anchor = f' id="{self._escape(attrs["id"])}"' if attrs.get("id") else ""
 
         if node_type == "doc":
             return children
@@ -680,21 +682,20 @@ class EditorHandler(SimpleHTTPRequestHandler):
                     text = f'<a href="{href}">{text}</a>'
             return text
         elif node_type == "paragraph":
-            return f"        <p>{children}</p>\n"
+            return f"        <p{anchor}>{children}</p>\n"
         elif node_type == "heading":
             level = attrs.get("level", 2)
-            anchor = f' id="{self._escape(attrs["id"])}"' if attrs.get("id") else ""
             return f"        <h{level}{anchor}>{children}</h{level}>\n"
         elif node_type == "bulletList":
-            return f"        <ul>\n{children}        </ul>\n"
+            return f"        <ul{anchor}>\n{children}        </ul>\n"
         elif node_type == "orderedList":
-            return f"        <ol>\n{children}        </ol>\n"
+            return f"        <ol{anchor}>\n{children}        </ol>\n"
         elif node_type == "listItem":
             return f"          <li>{children}</li>\n"
         elif node_type == "blockquote":
-            return f"        <blockquote>\n{children}        </blockquote>\n"
+            return f"        <blockquote{anchor}>\n{children}        </blockquote>\n"
         elif node_type == "codeBlock":
-            return f"        <pre><code>{children}</code></pre>\n"
+            return f"        <pre{anchor}><code>{children}</code></pre>\n"
         elif node_type == "horizontalRule":
             return "        <hr/>\n"
         elif node_type == "hardBreak":
@@ -704,7 +705,7 @@ class EditorHandler(SimpleHTTPRequestHandler):
             return f'<span data-math-preview data-latex="{self._escape(latex)}"></span>'
         elif node_type == "mathDisplay":
             latex = attrs.get("latex", "")
-            return f'        <div data-math-preview data-latex="{self._escape(latex)}" style="text-align:center;margin:1.5em 0;"></div>\n'
+            return f'        <div{anchor} data-math-preview data-latex="{self._escape(latex)}" style="text-align:center;margin:1.5em 0;"></div>\n'
         elif node_type == "sidenote":
             num = sidenote_label(attrs.get("number", 1))
             # Content is HTML (rich text), pass through directly
@@ -727,12 +728,12 @@ class EditorHandler(SimpleHTTPRequestHandler):
                 size_cls = "blog-figure blog-figure-md"
             else:
                 size_cls = "blog-figure"
-            return f'        <figure class="{size_cls}">\n          <img src="{src}" alt="{alt}" loading="lazy"/>\n          <figcaption>{caption}</figcaption>\n        </figure>\n'
+            return f'        <figure{anchor} class="{size_cls}">\n          <img src="{src}" alt="{alt}" loading="lazy"/>\n          <figcaption>{caption}</figcaption>\n        </figure>\n'
         elif node_type == "box":
             color = attrs.get("color", "grey")
             if color not in ("grey", "red", "blue", "green", "orange", "purple"):
                 color = "grey"
-            return f'        <div class="blog-box blog-box-{color}">\n{children}        </div>\n'
+            return f'        <div{anchor} class="blog-box blog-box-{color}">\n{children}        </div>\n'
         elif node_type == "boxRow":
             return f'        <div class="blog-box-row">\n{children}        </div>\n'
         elif node_type == "boxCell":

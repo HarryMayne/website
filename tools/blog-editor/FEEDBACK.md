@@ -6,8 +6,6 @@ date it was fixed).
 
 ## Open
 
-- [ ] 2026-11-15 (upgrade leftover): Section links only target headings; linking to an arbitrary block (a paragraph, box or figure) is not supported yet.
-- [ ] 2026-11-15 (upgrade leftover): In Preview, H3 headings render larger than H2 (site CSS); worth a look before publishing a post that uses H3.
 
 ## Done
 
@@ -23,3 +21,8 @@ date it was fixed).
 - [x] 2026-11-15: Talk to Claude is disabled while offline.
 - [x] 2026-11-15: Feedback button on the dashboard and in the editor.
 - [x] 2026-11-15: Links in posts are Google DeepMind blue (#0053d6).
+- [x] 2026-11-15: Hovering a block shows a copy-link handle at its top left; any block can be linked to, not just headings.
+- [x] 2026-11-15: Left sidebar can be hidden (button or Cmd+\); the post centres.
+- [x] 2026-11-15: Spacing under titles is the same whatever follows (13px).
+- [x] 2026-11-15: H3 and H1 are styled in published posts and Preview (H3 no longer renders larger than H2).
+- [x] 2026-11-15: Removed the open-count from the Feedback button and the # button from Contents.

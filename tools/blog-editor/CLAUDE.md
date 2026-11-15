@@ -34,7 +34,8 @@ python3 server.py --port 4400
 | `src/extensions/slash-commands.js` | `/` command menu |
 | `src/extensions/safe-backspace.js` | Backspace/Delete guards next to boxes and headings |
 | `src/extensions/text-color.js` | Coloured text mark (same six colours as boxes) |
-| `src/extensions/heading-anchor.js` | Headings with stable ids for section links |
+| `src/extensions/heading-anchor.js` | Stable ids on headings and other blocks, for internal links |
+| `src/utils/block-handle.js` | Hover handle that copies a link to a block; smart paste of block links |
 | `src/utils/feedback.js` | Feedback button + popover (dashboard and editor) |
 | `FEEDBACK.md` | Feedback notes: Open items to fix in the next upgrade, Done history |
 | `src/utils/api.js` | Fetch wrappers for the REST API |
@@ -92,9 +93,23 @@ Sidenotes sit in the right margin, level with their marker (LessWrong style), in
 
 Markers are letters (a, b, c ...), not numbers, so they never read as part of a numbered list. The stored `number` attribute stays numeric and is renumbered in document order by a plugin on every change. Content is stored as HTML for rich text support.
 
-## Section links
+## Links to blocks
 
-Headings have an optional stable `id` (`src/extensions/heading-anchor.js`), assigned the first time a link to them is made and kept when the heading is renamed. Two ways to link: the Cmd+K popover lists the post's headings under the URL box, and each entry in the sidebar Contents has a `#` button (on hover) that copies `#id`. Cmd+click a section link in the editor to jump to it. On publish, an H2's id becomes its `<section id>`; other levels get `id` on the heading.
+Every top-level block (heading, paragraph, list, quote, code block, box, figure, display equation) can be linked to. Blocks carry an optional stable `id` (`src/extensions/heading-anchor.js`), assigned the first time a link is made and kept when the text changes; ids read like the block (a heading's text, or a paragraph's first six words). Ids duplicated by splitting or pasting are cleared on the copy.
+
+- **Handle** (`src/utils/block-handle.js`): hovering a block fades in a small link button just outside its top-left corner, as block handles do in Notion. Clicking copies `#id`, shows a tick, and briefly tints the block. It is a single fixed-position button placed on mousemove, hidden while typing and scrolling. Keep it quiet: no colour, no label, no badge.
+- **Paste**: pasting a copied `#id` onto selected text makes that text the link; pasting on an empty cursor inserts the block's own label as the link.
+- **Cmd+K**: the popover lists every heading plus any block that already has an id, with the one just copied first.
+- **Cmd+click** an internal link in the editor to jump to its block (which is tinted on arrival).
+- **Publish/preview**: an H2's id becomes its `<section id>`; every other block gets `id` on its own element.
+
+## Spacing under titles
+
+The gap under a heading is set by the heading alone (13px) and whatever follows drops its own top margin, so the gap is identical before a paragraph, list, box or quote. A list directly after a paragraph is pulled up (`-0.6em`) so it reads as part of the sentence introducing it. The same rules are in `docs/blog/blog.css` so published posts match. Do not give block types their own top margins; add space with the block above.
+
+## Sidebar
+
+The button next to the back arrow (or Cmd+\) hides the left sidebar; the post then centres in the window. The choice is remembered in `localStorage` and applied by an inline script before first paint so the sidebar never slides out on load.
 
 ## Coloured text
 
@@ -110,7 +125,7 @@ The editor chrome (top bar, sidebar, popovers, dashboard) is black and white onl
 
 ## Feedback and upgrades
 
-The Feedback button (dashboard top right, editor top bar) appends a dated note to `FEEDBACK.md` under Open; the button shows the open count. An upgrade means: read the Open items, reproduce and fix them, test in the browser, then move each to Done.
+The Feedback button (dashboard top right, editor top bar) appends a dated note to `FEEDBACK.md` under Open. The button deliberately shows no count or badge (nothing in the chrome should pull attention from the writing). An upgrade means: read the Open items, reproduce and fix them, test in the browser, then move each to Done.
 
 ## Top bar
 

@@ -4,7 +4,6 @@
 
 export function setupFeedback(button, getContext = () => ({})) {
   if (!button) return
-  const label = button.textContent
 
   const pop = document.createElement('div')
   pop.className = 'feedback-popover'
@@ -21,16 +20,6 @@ export function setupFeedback(button, getContext = () => ({})) {
   const text = pop.querySelector('.feedback-text')
   const hint = pop.querySelector('.feedback-hint')
   const defaultHint = hint.textContent
-
-  async function refreshCount() {
-    try {
-      const res = await fetch('/api/feedback')
-      if (!res.ok) return
-      const { open } = await res.json()
-      button.textContent = open > 0 ? `${label} (${open})` : label
-      button.title = open > 0 ? `${open} open feedback note${open === 1 ? '' : 's'}` : 'Leave feedback on the editor'
-    } catch { /* server unreachable: leave the label alone */ }
-  }
 
   function show() {
     const r = button.getBoundingClientRect()
@@ -54,7 +43,6 @@ export function setupFeedback(button, getContext = () => ({})) {
       if (!res.ok) throw new Error(await res.text())
       text.value = ''
       hide()
-      refreshCount()
     } catch (err) {
       console.error('Feedback failed:', err)
       hint.textContent = 'Could not save, is the server running?'
@@ -73,5 +61,4 @@ export function setupFeedback(button, getContext = () => ({})) {
     if (pop.style.display !== 'none' && !pop.contains(e.target) && e.target !== button) hide()
   })
 
-  refreshCount()
 }

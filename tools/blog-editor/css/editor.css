@@ -486,29 +486,6 @@ html.editor-html {
 
 .editor-toc li a:hover { background: rgba(0,0,0,0.04); color: var(--text); }
 
-/* Copy-link button, shown on hover */
-.editor-toc li { position: relative; }
-
-.editor-toc .toc-copy {
-  position: absolute;
-  top: 1px;
-  right: 2px;
-  border: none;
-  background: var(--bg-soft);
-  color: var(--text-muted);
-  font-family: var(--font);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 3px;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.editor-toc li:hover .toc-copy,
-.editor-toc .toc-copy:focus,
-.editor-toc .toc-copy.toc-copied { opacity: 1; }
-.editor-toc .toc-copy:hover { color: var(--text); background: rgba(0,0,0,0.08); }
 .editor-toc .toc-level-3 a { padding-left: 20px; }
 .editor-toc .toc-level-1 a { font-weight: 600; }
 
@@ -522,7 +499,7 @@ html.editor-html {
   flex: 1;
   margin-left: 260px;
   padding: 48px 24px 120px;
-  transition: margin-left 0.2s;
+  transition: margin-left 0.2s, padding-right 0.2s;
   position: relative;
 }
 
@@ -547,7 +524,7 @@ html.editor-html {
 
 /* Override blog.css heading margins */
 .editor-post .blog-content h2 {
-  margin: 2em 0 0.5em;
+  margin: 2em 0 13px;
   scroll-margin-top: 60px;
 }
 
@@ -617,6 +594,79 @@ html.editor-html {
 .link-section-item:hover { background: rgba(0,0,0,0.05); }
 .link-section-level-1 { font-weight: 600; }
 .link-section-level-3 { padding-left: 22px; color: var(--text-muted); }
+
+/* ================================================================== */
+/*  Block handle: copy-link button outside a hovered block's top-left   */
+/* ================================================================== */
+
+.block-handle {
+  position: fixed;
+  z-index: 50;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-light);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(3px);
+  transition: opacity 0.12s ease, transform 0.12s ease, color 0.1s, background 0.1s;
+}
+
+.block-handle.block-handle-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.block-handle:hover { background: rgba(0,0,0,0.06); color: var(--text); }
+.block-handle.block-handle-copied { color: var(--text); background: rgba(0,0,0,0.06); }
+
+/* Soft tint over the block a link points to (on copy, and on jump) */
+.block-flash {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border-radius: 6px;
+  background: rgba(0,0,0,0.07);
+  animation: block-flash 0.9s ease-out forwards;
+}
+
+@keyframes block-flash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block-handle { transition: none; transform: none; }
+}
+
+/* "Just copied" tag in the Cmd+K list */
+.link-section-item { display: flex; align-items: center; gap: 8px; }
+.link-section-level-0 { color: var(--text-muted); }
+.link-section-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: rgba(0,0,0,0.06);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+/* Sidebar show/hide button in the top bar */
+.sidebar-toggle-btn { flex-shrink: 0; }
+.editor-sidebar { transition: transform 0.2s; }
 
 /* ================================================================== */
 /*  Text colour popover                                                */
@@ -768,7 +818,7 @@ html.editor-html {
 .ProseMirror h1 {
   font-size: 1.9em;
   font-weight: 800;
-  margin: 1.6em 0 0.4em;
+  margin: 1.6em 0 13px;
   color: var(--text);
   letter-spacing: -0.01em;
 }
@@ -776,15 +826,25 @@ html.editor-html {
 .ProseMirror h2 {
   font-size: 1.4em;
   font-weight: 700;
-  margin: 1.6em 0 0.4em;
+  margin: 1.6em 0 13px;
   color: var(--text);
 }
 
 .ProseMirror h3 {
   font-size: 1.15em;
   font-weight: 600;
-  margin: 1.4em 0 0.3em;
+  margin: 1.4em 0 13px;
 }
+
+/* Vertical rhythm (Notion-style): the gap under a title is set by the
+   title alone (13px, the spacing a list used to get), so it is the same
+   whether a paragraph, list, box or quote follows. Whatever comes straight after a heading drops its own top
+   margin. Mirrored in docs/blog/blog.css. */
+.ProseMirror :is(h1, h2, h3) + :is(p, ul, ol, blockquote, pre, .blog-box) {
+  margin-top: 0;
+}
+
+.ProseMirror :is(h1, h2, h3) + figure { margin-top: 0.8em; }
 
 /* Links: Google DeepMind blue (#0053d6, matches .blog-content a in blog.css) */
 .ProseMirror a, .ProseMirror .blog-link {
@@ -836,8 +896,11 @@ html.editor-html {
 /* Lists — tight, Notion-style spacing */
 .ProseMirror ul, .ProseMirror ol {
   padding-left: 1.5em;
-  margin: 0.8em 0;
+  margin: 0 0 1.1em;
 }
+
+/* A list reads as part of the sentence that introduces it */
+.ProseMirror :not(li) > p + :is(ul, ol) { margin-top: -0.6em; }
 
 .ProseMirror li { margin-bottom: 0.1em; }
 
