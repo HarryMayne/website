@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@tiptap/core": "^2.11.0",
+    "@tiptap/extension-heading": "^2.11.0",
     "@tiptap/extension-link": "^2.11.0",
     "@tiptap/extension-placeholder": "^2.11.0",
     "@tiptap/extension-underline": "^2.11.0",

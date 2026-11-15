@@ -246,11 +246,13 @@
 
 /* Inline links in content: quiet crossfade. Muted tan underline at rest;
    on hover the underline fades out as the tan box fades in. */
+/* Links are DeepMind blue: #0053d6, the single fill colour of the
+   2019-2023 DeepMind logo (read from the logo's SVG). */
 .blog-content a {
-  color: inherit;
+  color: #0053d6;
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: #b3a189;
+  text-decoration-color: rgba(0, 83, 214, 0.4);
   text-decoration-thickness: 1.5px;
   background-color: transparent;
   padding: 2px 4px;
@@ -268,6 +270,7 @@
 
 /* Sidenotes (Tufte-style, float into right gutter) */
 .blog-sidenote {
+  display: block;   /* editor exports use <span> so notes can sit mid-sentence */
   float: right;
   clear: right;
   width: 240px;
@@ -626,6 +629,17 @@
 .blog-box-green  { --box-color: #4e7d5b; --box-line: rgba(78, 125, 91, 0.30); }
 .blog-box-orange { --box-color: #c07a3d; --box-line: rgba(192, 122, 61, 0.30); }
 .blog-box-purple { --box-color: #7d5ba6; --box-line: rgba(125, 91, 166, 0.30); }
+
+/* A box clips its contents; let a sidenote inside it reach the gutter */
+.blog-box:has(.blog-sidenote) { overflow: visible; }
+
+/* Coloured text (same palette as boxes) */
+.blog-text-grey   { color: #8E8E93; }
+.blog-text-red    { color: #a85555; }
+.blog-text-blue   { color: #4a6fa5; }
+.blog-text-green  { color: #4e7d5b; }
+.blog-text-orange { color: #c07a3d; }
+.blog-text-purple { color: #7d5ba6; }
 
 .blog-box-row {
   display: flex;

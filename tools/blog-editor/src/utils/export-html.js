@@ -1,4 +1,5 @@
 import katex from 'katex'
+import { sidenoteLabel } from '../extensions/sidenote.js'
 
 /**
  * Convert TipTap JSON document to full blog HTML page.
@@ -95,6 +96,9 @@ function renderNode(node) {
           case 'underline': text = `<u>${text}</u>`; break
           case 'strike': text = `<s>${text}</s>`; break
           case 'code': text = `<code>${text}</code>`; break
+          case 'textColor':
+            text = `<span class="blog-text-${normalizeBoxColor(mark.attrs?.color)}">${text}</span>`
+            break
           case 'link':
             text = `<a href="${esc(mark.attrs?.href || '')}"${mark.attrs?.target ? ` target="${esc(mark.attrs.target)}"` : ''}>${text}</a>`
             break
@@ -113,7 +117,10 @@ function renderNode(node) {
       return `<p>${children}</p>\n`
     case 'heading': {
       const level = node.attrs?.level || 2
-      return `<h${level}>${children}</h${level}>\n`
+      const id = node.attrs?.id
+      // h2s become <section id>; groupIntoSections() reads data-anchor.
+      if (level === 2) return `<h2${id ? ` data-anchor="${esc(id)}"` : ''}>${children}</h2>\n`
+      return `<h${level}${id ? ` id="${esc(id)}"` : ''}>${children}</h${level}>\n`
     }
     case 'bulletList':
       return `<ul>\n${children}</ul>\n`
@@ -134,10 +141,13 @@ function renderNode(node) {
     case 'mathDisplay':
       return `<p style="text-align: center; margin: 1.5em 0;">$$${node.attrs?.latex || ''}$$</p>\n`
     case 'sidenote': {
-      const n = node.attrs?.number || 1
-      const content = node.attrs?.content || ''
-      // Content is HTML (rich text), pass through directly
-      return `<span class="blog-sidenote-ref">${n}</span>\n<aside class="blog-sidenote">\n  <span class="blog-sidenote-number">${n}</span>\n  ${content}\n</aside>\n`
+      const n = sidenoteLabel(node.attrs?.number || 1)
+      // Content is HTML (rich text). The note is a <span>, not an <aside>,
+      // and any <div> line wrappers become <br>: block tags inside a <p>
+      // would close the paragraph and break the sentence in two.
+      const content = (node.attrs?.content || '')
+        .replace(/<div[^>]*>/gi, '<br/>').replace(/<\/div>/gi, '').replace(/^(<br\/?>)+/i, '')
+      return `<span class="blog-sidenote-ref">${n}</span><span class="blog-sidenote"><span class="blog-sidenote-number">${n}</span> ${content}</span>`
     }
     case 'figure': {
       const size = normalizeSize(node.attrs?.size)
@@ -201,13 +211,13 @@ function groupIntoSections(html) {
   let current = { id: 'intro', heading: '', lines: [] }
 
   for (const line of lines) {
-    const h2Match = line.match(/^<h2>(.+?)<\/h2>$/)
+    const h2Match = line.match(/^<h2(?: data-anchor="([^"]*)")?>(.+?)<\/h2>$/)
     if (h2Match) {
       sections.push(current)
-      const text = h2Match[1].replace(/<[^>]+>/g, '')
+      const text = h2Match[2].replace(/<[^>]+>/g, '')
       current = {
-        id: slugify(text),
-        heading: line,
+        id: h2Match[1] || slugify(text),
+        heading: `<h2>${h2Match[2]}</h2>`,
         lines: [],
       }
     } else {
@@ -231,7 +241,7 @@ function buildTOC(doc) {
   walkDoc(doc, node => {
     if (node.type === 'heading' && node.attrs?.level === 2) {
       const text = extractText(node)
-      headings.push({ text, id: slugify(text) })
+      headings.push({ text, id: node.attrs?.id || slugify(text) })
     }
   })
   return headings.map(h =>

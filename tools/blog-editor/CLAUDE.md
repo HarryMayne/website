@@ -32,6 +32,11 @@ python3 server.py --port 4400
 | `src/extensions/citation.js` | Citation block with BibTeX |
 | `src/extensions/box.js` | Nestable coloured-outline boxes with rows/columns |
 | `src/extensions/slash-commands.js` | `/` command menu |
+| `src/extensions/safe-backspace.js` | Backspace/Delete guards next to boxes and headings |
+| `src/extensions/text-color.js` | Coloured text mark (same six colours as boxes) |
+| `src/extensions/heading-anchor.js` | Headings with stable ids for section links |
+| `src/utils/feedback.js` | Feedback button + popover (dashboard and editor) |
+| `FEEDBACK.md` | Feedback notes: Open items to fix in the next upgrade, Done history |
 | `src/utils/api.js` | Fetch wrappers for the REST API |
 | `src/utils/export-html.js` | TipTap JSON to blog HTML template converter |
 | `html/` | Dashboard, editor, preview HTML pages |
@@ -57,6 +62,8 @@ node build.js
 - `GET /api/drafts/:slug/assets/:file` - Serve draft asset
 - `GET /api/drafts/:slug/preview` - Server-rendered preview
 - `POST /api/drafts/:slug/publish` - Publish to live blog
+- `GET /api/feedback` - Count of open feedback notes
+- `POST /api/feedback` - Append a note to `FEEDBACK.md` (`{"text": "...", "slug": "..."}`)
 
 ## Design Principles
 
@@ -81,7 +88,33 @@ Three sizes cycle through via buttons:
 
 ## Sidenotes
 
-Sidenotes show as inline callout boxes in the editor (with a left accent border). In the published blog, they render as Tufte-style margin notes. Content is stored as HTML for rich text support.
+Sidenotes sit in the right margin, level with their marker (LessWrong style), in the editor, preview and published post, so they never break up the sentence. In the editor this is `layoutSidenotes()` in `src/extensions/sidenote.js`: it positions each callout absolutely, stacks notes that would overlap, and shifts the text column left when the window is too narrow to centre it with a full gutter. Below roughly 1,260px (with the sidebar open) there is no room and notes fall back to inline callout boxes. Published notes are floated `<span class="blog-sidenote">` elements (a span, so a note mid-paragraph does not close the `<p>`); `blog.js` nudges apart any that overlap.
+
+Markers are letters (a, b, c ...), not numbers, so they never read as part of a numbered list. The stored `number` attribute stays numeric and is renumbered in document order by a plugin on every change. Content is stored as HTML for rich text support.
+
+## Section links
+
+Headings have an optional stable `id` (`src/extensions/heading-anchor.js`), assigned the first time a link to them is made and kept when the heading is renamed. Two ways to link: the Cmd+K popover lists the post's headings under the URL box, and each entry in the sidebar Contents has a `#` button (on hover) that copies `#id`. Cmd+click a section link in the editor to jump to it. On publish, an H2's id becomes its `<section id>`; other levels get `id` on the heading.
+
+## Coloured text
+
+Toolbar `A` button: six colours (same keys as boxes) plus Default. Stored as a `textColor` mark, rendered as `<span class="blog-text-<color>">`, styled in `docs/blog/blog.css`.
+
+## Backspace rules
+
+`src/extensions/safe-backspace.js`: Backspace at the start of a non-empty line directly below a box or a heading does nothing (the default would select and then delete the box, or merge the line into the title). Empty lines are still removed, and Backspace at the start of a list item still lifts it out of the list. Deleting a selection that swallows whole blocks leaves an empty line rather than dropping the cursor into the heading above.
+
+## Colour
+
+The editor chrome (top bar, sidebar, popovers, dashboard) is black and white only; do not add accent colours or colour emoji to it. Colour belongs to post content: boxes, coloured text, sidenote markers and links. Links are Google DeepMind blue, `#0053d6` (the fill colour of the 2019-2023 DeepMind logo, read from its SVG; the current site's brand blue is the lighter `#3186ff`), set on `.blog-content a` in `blog.css` so published posts match.
+
+## Feedback and upgrades
+
+The Feedback button (dashboard top right, editor top bar) appends a dated note to `FEEDBACK.md` under Open; the button shows the open count. An upgrade means: read the Open items, reproduce and fix them, test in the browser, then move each to Done.
+
+## Top bar
+
+Above 1,500px the toolbar sits on one row. Below that it drops to a second row so no button is hidden behind the title or the action buttons.
 
 ## Boxes
 

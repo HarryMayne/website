@@ -1,4 +1,5 @@
 import { listDrafts, createDraft, deleteDraft } from './utils/api.js'
+import { setupFeedback } from './utils/feedback.js'
 
 const grid = document.getElementById('drafts-grid')
 const newBtn = document.getElementById('new-draft-btn')
@@ -89,3 +90,4 @@ newSlugInput.addEventListener('keydown', e => {
 })
 
 render()
+setupFeedback(document.getElementById('btn-feedback'))

@@ -118,4 +118,32 @@
       }
     }
   });
+
+  // Margin sidenotes: notes float into the right gutter, but a note inside
+  // a box (its own layout context) cannot see the notes outside it and may
+  // land on top of one. Nudge any overlapping note down.
+  function spaceSidenotes() {
+    var notes = document.querySelectorAll('.blog-sidenote');
+    var prevBottom = -Infinity;
+    notes.forEach(function (note) {
+      note.style.position = '';
+      note.style.top = '';
+      if (getComputedStyle(note).float !== 'right') return; // inline on narrow screens
+      var rect = note.getBoundingClientRect();
+      var shift = prevBottom + 10 - rect.top;
+      if (shift > 0) {
+        note.style.position = 'relative';
+        note.style.top = shift + 'px';
+        prevBottom = rect.bottom + shift;
+      } else {
+        prevBottom = rect.bottom;
+      }
+    });
+  }
+
+  if (document.querySelector('.blog-sidenote')) {
+    spaceSidenotes();
+    window.addEventListener('load', spaceSidenotes);
+    window.addEventListener('resize', spaceSidenotes);
+  }
 })();

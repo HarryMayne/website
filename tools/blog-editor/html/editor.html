@@ -38,6 +38,7 @@
         <button id="tb-underline" class="tb-btn" title="Underline (Cmd+U)"><u>U</u></button>
         <button id="tb-strike" class="tb-btn" title="Strikethrough"><s>S</s></button>
         <button id="tb-code" class="tb-btn" title="Inline code"><code>&lt;&gt;</code></button>
+        <button id="tb-color" class="tb-btn tb-color" title="Text colour">A</button>
       </div>
       <div class="toolbar-sep"></div>
       <div class="toolbar-group">
@@ -54,13 +55,13 @@
       </div>
       <div class="toolbar-sep"></div>
       <div class="toolbar-group">
-        <button id="tb-link" class="tb-btn" title="Link (Cmd+K)">&#128279;</button>
+        <button id="tb-link" class="tb-btn" title="Link (Cmd+K), or link to a section"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg></button>
         <button id="tb-math-inline" class="tb-btn" title="Inline math (Cmd+E)">&Sigma;</button>
         <button id="tb-math-display" class="tb-btn" title="Display math (Cmd+Shift+E)">&int;</button>
-        <button id="tb-figure" class="tb-btn" title="Figure">&#128444;</button>
-        <button id="tb-sidenote" class="tb-btn" title="Sidenote">*</button>
-        <button id="tb-box" class="tb-btn" title="Box (coloured, rows/columns)">&#9638;</button>
-        <button id="tb-citation" class="tb-btn" title="Citation">&#128218;</button>
+        <button id="tb-figure" class="tb-btn" title="Figure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg></button>
+        <button id="tb-sidenote" class="tb-btn" title="Sidenote (shown in the right margin)"><sup>a</sup></button>
+        <button id="tb-box" class="tb-btn" title="Box (coloured, rows/columns)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button>
+        <button id="tb-citation" class="tb-btn" title="Citation"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 0 2 2h13v-4"/></svg></button>
       </div>
     </div>
 
@@ -68,6 +69,7 @@
       <span id="word-count" class="word-count">0 words</span>
       <span id="save-status" class="save-status save-saved">Saved</span>
       <button id="btn-save" class="btn btn-sm">Save</button>
+      <button id="btn-feedback" class="btn btn-sm" title="Leave feedback on the editor">Feedback</button>
       <button id="btn-claude" class="btn btn-sm" title="Open this draft in VS Code with Claude Code as a collaborator">Talk to Claude</button>
       <button id="btn-preview" class="btn btn-sm">Preview</button>
       <button id="btn-publish" class="btn btn-sm btn-accent">Publish</button>
@@ -76,9 +78,17 @@
 
   <!-- Link popover (hidden by default) -->
   <div id="link-popover" class="link-popover" style="display:none;">
-    <input type="text" id="link-url-input" class="link-url-input" placeholder="Paste link URL..." />
-    <button id="link-apply" class="btn btn-sm btn-accent">Apply</button>
-    <button id="link-remove" class="btn btn-sm" style="display:none;">Remove</button>
+    <div class="link-popover-row">
+      <input type="text" id="link-url-input" class="link-url-input" placeholder="Paste link URL..." />
+      <button id="link-apply" class="btn btn-sm btn-accent">Apply</button>
+      <button id="link-remove" class="btn btn-sm" style="display:none;">Remove</button>
+    </div>
+    <div id="link-sections" class="link-sections"></div>
+  </div>
+
+  <!-- Text colour popover (hidden by default) -->
+  <div id="color-popover" class="color-popover" style="display:none;">
+    <button type="button" id="color-clear" class="color-swatch color-clear" title="Default colour">Default</button>
   </div>
 
   <!-- Main layout -->

@@ -5,7 +5,11 @@ import Placeholder from '@tiptap/extension-placeholder'
 import Underline from '@tiptap/extension-underline'
 
 import { MathInline, MathDisplay } from './extensions/math.js'
-import { Sidenote } from './extensions/sidenote.js'
+import { Sidenote, scheduleSidenoteLayout } from './extensions/sidenote.js'
+import { SafeBackspace } from './extensions/safe-backspace.js'
+import { TextColor, TEXT_COLORS } from './extensions/text-color.js'
+import { AnchorHeading, ensureHeadingId } from './extensions/heading-anchor.js'
+import { setupFeedback } from './utils/feedback.js'
 import { Figure } from './extensions/figure.js'
 import { Box, BoxRow, BoxCell } from './extensions/box.js'
 import { Citation } from './extensions/citation.js'
@@ -42,8 +46,11 @@ const editor = new Editor({
   element: document.getElementById('editor-content'),
   extensions: [
     StarterKit.configure({
-      heading: { levels: [1, 2, 3] },
+      heading: false,   // replaced by AnchorHeading (adds linkable ids)
     }),
+    AnchorHeading.configure({ levels: [1, 2, 3] }),
+    TextColor,
+    SafeBackspace,
     Link.configure({
       openOnClick: false,
       HTMLAttributes: { class: 'blog-link' },
@@ -66,8 +73,16 @@ const editor = new Editor({
     updateTOC()
     updateWordCount()
     scheduleSave()
+    scheduleSidenoteLayout()
   },
 })
+
+// Keep margin sidenotes aligned when the layout changes
+window.addEventListener('resize', scheduleSidenoteLayout)
+if (window.ResizeObserver) {
+  new ResizeObserver(scheduleSidenoteLayout).observe(document.getElementById('editor-content'))
+}
+document.fonts?.ready.then(scheduleSidenoteLayout)
 
 /* ------------------------------------------------------------------ */
 /*  Metadata form                                                      */
@@ -153,6 +168,7 @@ function setupToolbar() {
     'tb-ordered': () => editor.chain().focus().toggleOrderedList().run(),
     'tb-blockquote': () => editor.chain().focus().toggleBlockquote().run(),
     'tb-link': () => showLinkPopover(),
+    'tb-color': () => toggleColorPopover(),
     'tb-math-inline': () => editor.chain().focus().insertContent({ type: 'mathInline', attrs: { latex: '' } }).run(),
     'tb-math-display': () => editor.chain().focus().insertContent({ type: 'mathDisplay', attrs: { latex: '' } }).run(),
     'tb-figure': () => editor.chain().focus().insertContent({ type: 'figure', attrs: {} }).run(),
@@ -189,6 +205,55 @@ function setupToolbar() {
 setupToolbar()
 
 /* ------------------------------------------------------------------ */
+/*  Text colour popover                                                */
+/* ------------------------------------------------------------------ */
+
+const colorPopover = document.getElementById('color-popover')
+let savedColorSelection = null
+
+TEXT_COLORS.forEach(color => {
+  const sw = document.createElement('button')
+  sw.type = 'button'
+  sw.className = `color-swatch blog-text-${color}`
+  sw.title = color[0].toUpperCase() + color.slice(1)
+  sw.dataset.color = color
+  sw.textContent = 'A'
+  colorPopover.insertBefore(sw, document.getElementById('color-clear'))
+})
+
+function toggleColorPopover() {
+  if (colorPopover.style.display !== 'none') { hideColorPopover(); return }
+  const { from, to } = editor.state.selection
+  savedColorSelection = { from, to }
+  const r = document.getElementById('tb-color').getBoundingClientRect()
+  colorPopover.style.display = 'flex'
+  colorPopover.style.left = `${Math.max(8, r.left - 8)}px`
+  colorPopover.style.top = `${r.bottom + 8}px`
+}
+
+function hideColorPopover() {
+  colorPopover.style.display = 'none'
+  savedColorSelection = null
+}
+
+colorPopover.addEventListener('mousedown', e => e.preventDefault())   // keep the editor selection
+colorPopover.addEventListener('click', e => {
+  const btn = e.target.closest('button')
+  if (!btn) return
+  const chain = editor.chain().focus()
+  if (savedColorSelection) chain.setTextSelection(savedColorSelection)
+  if (btn.dataset.color) chain.setTextColor(btn.dataset.color).run()
+  else chain.unsetTextColor().run()
+  hideColorPopover()
+})
+
+document.addEventListener('mousedown', e => {
+  if (colorPopover.style.display !== 'none' && !colorPopover.contains(e.target) && !e.target.closest('#tb-color')) {
+    hideColorPopover()
+  }
+})
+
+/* ------------------------------------------------------------------ */
 /*  Link Popover (Cmd+K, replaces prompt)                              */
 /* ------------------------------------------------------------------ */
 
@@ -196,6 +261,44 @@ const linkPopover = document.getElementById('link-popover')
 const linkUrlInput = document.getElementById('link-url-input')
 const linkApplyBtn = document.getElementById('link-apply')
 const linkRemoveBtn = document.getElementById('link-remove')
+const linkSections = document.getElementById('link-sections')
+
+function listHeadings() {
+  const headings = []
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'heading' && node.textContent.trim()) {
+      headings.push({ level: node.attrs.level, text: node.textContent, pos })
+    }
+  })
+  return headings
+}
+
+// "Link to a section" list under the URL box
+function renderLinkSections() {
+  const headings = listHeadings()
+  linkSections.innerHTML = ''
+  linkSections.style.display = headings.length ? '' : 'none'
+  if (!headings.length) return
+  const label = document.createElement('div')
+  label.className = 'link-sections-label'
+  label.textContent = 'Or link to a section'
+  linkSections.appendChild(label)
+  headings.forEach(h => {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = `link-section-item link-section-level-${h.level}`
+    btn.textContent = h.text
+    btn.addEventListener('click', () => {
+      const selection = savedLinkSelection
+      const id = ensureHeadingId(editor, h.pos)
+      if (!id) return
+      savedLinkSelection = selection
+      linkUrlInput.value = `#${id}`
+      applyLink()
+    })
+    linkSections.appendChild(btn)
+  })
+}
 
 // Store selection range so we can restore it after tab switch
 let savedLinkSelection = null
@@ -209,6 +312,7 @@ function showLinkPopover() {
 
   // Position near the selection
   const coords = editor.view.coordsAtPos(from)
+  renderLinkSections()
   linkPopover.style.display = 'flex'
   linkPopover.style.left = `${Math.max(8, Math.min(coords.left, window.innerWidth - 420))}px`
   linkPopover.style.top = `${coords.bottom + 8}px`
@@ -231,14 +335,16 @@ function hideLinkPopover() {
 function applyLink() {
   const url = linkUrlInput.value.trim()
   if (url) {
+    // Links to a section of this post (#id) stay in the same tab
+    const attrs = { href: url, target: url.startsWith('#') ? null : '_blank' }
     // Restore selection if needed
     if (savedLinkSelection) {
       editor.chain().focus()
         .setTextSelection(savedLinkSelection)
-        .setLink({ href: url, target: '_blank' })
+        .setLink(attrs)
         .run()
     } else {
-      editor.chain().focus().setLink({ href: url, target: '_blank' }).run()
+      editor.chain().focus().setLink(attrs).run()
     }
   }
   hideLinkPopover()
@@ -279,7 +385,13 @@ document.getElementById('editor-content').addEventListener('click', e => {
     if (link) {
       e.preventDefault()
       const href = link.getAttribute('href')
-      if (href) window.open(href, '_blank')
+      if (href && href.startsWith('#')) {
+        // Section link: jump to the heading inside the editor
+        const target = document.getElementById(href.slice(1))
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      } else if (href) {
+        window.open(href, '_blank')
+      }
     }
   }
 })
@@ -287,6 +399,10 @@ document.getElementById('editor-content').addEventListener('click', e => {
 /* ------------------------------------------------------------------ */
 /*  TOC (auto-generated, live updates)                                 */
 /* ------------------------------------------------------------------ */
+
+function escapeHTML(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
 
 function updateTOC() {
   const tocList = document.getElementById('toc-list')
@@ -301,8 +417,26 @@ function updateTOC() {
     const display = h.text
       ? h.text
       : '<span class="toc-placeholder">Empty heading</span>'
-    return `<li class="toc-level-${h.level}"><a href="#" data-pos="${h.pos}">${display}</a></li>`
+    const text = h.text ? escapeHTML(h.text) : display
+    const copy = h.text
+      ? `<button type="button" class="toc-copy" data-pos="${h.pos}" title="Copy a link to this section">#</button>`
+      : ''
+    return `<li class="toc-level-${h.level}"><a href="#" data-pos="${h.pos}">${text}</a>${copy}</li>`
   }).join('')
+
+  tocList.querySelectorAll('.toc-copy').forEach(btn => {
+    btn.addEventListener('click', async e => {
+      e.preventDefault()
+      const id = ensureHeadingId(editor, parseInt(btn.dataset.pos))
+      if (!id) return
+      try { await navigator.clipboard.writeText(`#${id}`) } catch { /* clipboard blocked */ }
+      // updateTOC() re-rendered the list if an id was just assigned
+      const fresh = tocList.querySelector(`.toc-copy[data-pos="${btn.dataset.pos}"]`) || btn
+      fresh.textContent = 'Copied'
+      fresh.classList.add('toc-copied')
+      setTimeout(() => { fresh.textContent = '#'; fresh.classList.remove('toc-copied') }, 1500)
+    })
+  })
 
   tocList.querySelectorAll('a').forEach(a => {
     a.addEventListener('click', e => {
@@ -407,6 +541,18 @@ document.getElementById('btn-preview')?.addEventListener('click', () => {
 /* ------------------------------------------------------------------ */
 
 const claudeBtn = document.getElementById('btn-claude')
+
+// Claude Code needs a connection, so the button is disabled while offline
+const claudeTitle = claudeBtn?.title || ''
+function updateClaudeAvailability() {
+  if (!claudeBtn) return
+  const offline = !navigator.onLine
+  claudeBtn.disabled = offline
+  claudeBtn.title = offline ? 'Offline: Talk to Claude needs an internet connection' : claudeTitle
+}
+window.addEventListener('online', updateClaudeAvailability)
+window.addEventListener('offline', updateClaudeAvailability)
+updateClaudeAvailability()
 claudeBtn?.addEventListener('click', async () => {
   const originalText = claudeBtn.textContent
   claudeBtn.textContent = 'Opening…'
@@ -422,7 +568,7 @@ claudeBtn?.addEventListener('click', async () => {
   }
   setTimeout(() => {
     claudeBtn.textContent = originalText
-    claudeBtn.disabled = false
+    updateClaudeAvailability()
   }, 3000)
 })
 
@@ -473,6 +619,7 @@ async function init() {
     updateSaveStatus('saved')
     updateTOC()
     updateWordCount()
+    scheduleSidenoteLayout()
   } catch (err) {
     console.warn('No existing draft, starting fresh')
     // Derive title from slug for new drafts
@@ -493,7 +640,14 @@ init()
 
 document.getElementById('toggle-sidebar')?.addEventListener('click', () => {
   document.body.classList.toggle('sidebar-collapsed')
+  setTimeout(scheduleSidenoteLayout, 250)
 })
+
+/* ------------------------------------------------------------------ */
+/*  Feedback                                                           */
+/* ------------------------------------------------------------------ */
+
+setupFeedback(document.getElementById('btn-feedback'), () => ({ slug: SLUG }))
 
 document.getElementById('toggle-meta')?.addEventListener('click', function () {
   const panel = document.getElementById('metadata-form')

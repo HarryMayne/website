@@ -83,7 +83,7 @@ html.editor-html {
 
 .new-draft-input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--text-muted);
 }
 
 .drafts-grid {
@@ -148,7 +148,7 @@ html.editor-html {
 }
 
 .draft-card:hover .draft-card-delete { opacity: 1; }
-.draft-card-delete:hover { color: var(--accent); }
+.draft-card-delete:hover { color: var(--text); }
 
 .empty-state {
   grid-column: 1 / -1;
@@ -219,7 +219,8 @@ html.editor-html {
   right: 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: 140px 1fr 470px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, auto);
+  column-gap: 12px;
   align-items: center;
   padding: 0 16px;
   height: var(--topbar-height);
@@ -283,7 +284,7 @@ html.editor-html {
 .save-saved { color: var(--text-light); }
 .save-saving { color: var(--text-muted); }
 .save-unsaved { color: var(--text-muted); }
-.save-error { color: var(--accent); }
+.save-error { color: var(--text); font-weight: 700; }
 
 /* Toolbar buttons — neutral gray, nearly invisible until hovered */
 .toolbar-group {
@@ -338,7 +339,13 @@ html.editor-html {
 }
 
 .editor-topbar-right .btn-accent:hover {
-  color: var(--accent);
+  color: #000;
+  text-decoration: underline;
+}
+
+.editor-topbar-right .btn:disabled {
+  color: var(--text-light);
+  cursor: not-allowed;
 }
 
 /* Main layout */
@@ -478,6 +485,30 @@ html.editor-html {
 }
 
 .editor-toc li a:hover { background: rgba(0,0,0,0.04); color: var(--text); }
+
+/* Copy-link button, shown on hover */
+.editor-toc li { position: relative; }
+
+.editor-toc .toc-copy {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  border: none;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.editor-toc li:hover .toc-copy,
+.editor-toc .toc-copy:focus,
+.editor-toc .toc-copy.toc-copied { opacity: 1; }
+.editor-toc .toc-copy:hover { color: var(--text); background: rgba(0,0,0,0.08); }
 .editor-toc .toc-level-3 a { padding-left: 20px; }
 .editor-toc .toc-level-1 a { font-weight: 600; }
 
@@ -537,8 +568,163 @@ html.editor-html {
   box-shadow: 0 4px 20px rgba(0,0,0,0.1);
   padding: 6px;
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.link-popover-row {
+  display: flex;
   gap: 4px;
   align-items: center;
+}
+
+/* "Link to a section" list */
+.link-sections {
+  border-top: 1px solid var(--border);
+  margin-top: 2px;
+  padding-top: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.link-sections-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  padding: 4px 8px 2px;
+}
+
+.link-section-item {
+  border: none;
+  background: none;
+  text-align: left;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 420px;
+}
+
+.link-section-item:hover { background: rgba(0,0,0,0.05); }
+.link-section-level-1 { font-weight: 600; }
+.link-section-level-3 { padding-left: 22px; color: var(--text-muted); }
+
+/* ================================================================== */
+/*  Text colour popover                                                */
+/* ================================================================== */
+
+.tb-btn.tb-color {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.color-popover {
+  position: fixed;
+  z-index: 200;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  padding: 6px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  border-radius: 4px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.color-swatch:hover { background: rgba(0,0,0,0.06); }
+
+.color-swatch.color-clear {
+  width: auto;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ================================================================== */
+/*  Feedback                                                           */
+/* ================================================================== */
+
+.dashboard-feedback {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+}
+
+.dashboard-feedback:hover { color: var(--text); }
+
+.feedback-popover {
+  position: fixed;
+  z-index: 300;
+  width: 340px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  padding: 12px;
+  font-family: var(--font);
+}
+
+.feedback-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.feedback-text {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.feedback-text:focus { outline: none; border-color: var(--text-muted); }
+
+.feedback-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.feedback-hint {
+  flex: 1;
+  font-size: 11px;
+  color: var(--text-light);
 }
 
 .link-url-input {
@@ -600,17 +786,17 @@ html.editor-html {
   margin: 1.4em 0 0.3em;
 }
 
-/* Links — subtle underline, colour only on hover */
+/* Links: Google DeepMind blue (#0053d6, matches .blog-content a in blog.css) */
 .ProseMirror a, .ProseMirror .blog-link {
-  color: var(--text);
+  color: #0053d6;
   text-decoration: underline;
-  text-decoration-color: rgba(0,0,0,0.25);
+  text-decoration-color: rgba(0, 83, 214, 0.4);
   text-underline-offset: 2px;
   transition: text-decoration-color 0.15s;
 }
 
 .ProseMirror a:hover, .ProseMirror .blog-link:hover {
-  text-decoration-color: var(--accent);
+  text-decoration-color: #0053d6;
 }
 
 /* Blockquote */
@@ -745,9 +931,42 @@ html.editor-html {
 /* ================================================================== */
 
 .sidenote-node {
-  position: relative;
   display: inline;
 }
+
+/* Margin mode (wide windows): notes sit in the gutter to the right of the
+   text, level with their marker, positioned by layoutSidenotes(). */
+.sidenotes-margin .sidenote-callout {
+  position: absolute;
+  width: 240px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  background: none;
+  border-left: 1px solid var(--border-strong);
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 400;
+  font-style: normal;
+  text-align: left;
+  line-height: 1.5;
+  color: #777;   /* matches .blog-sidenote in the published post */
+}
+
+.sidenotes-margin .sidenote-callout:has(.sidenote-callout-content:focus) {
+  background: none;
+  border-left-color: var(--text);
+  color: var(--text);
+}
+
+.sidenotes-margin .sidenote-callout-content {
+  display: inline;
+  min-width: 0;
+}
+
+.sidenotes-margin .sidenote-callout-content:empty { display: inline-block; min-width: 120px; }
+
+/* Boxes clip their contents (rounded corners); let margin notes escape. */
+.sidenotes-margin .editor-post .blog-box { overflow: visible; }
 
 .sidenote-selected .sidenote-callout {
   border-left-color: var(--text-muted);
@@ -821,7 +1040,7 @@ html.editor-html {
 .sidenote-callout-content b { font-weight: 700; }
 .sidenote-callout-content em,
 .sidenote-callout-content i { font-style: italic; }
-.sidenote-callout-content a { color: var(--accent); text-decoration: underline; }
+.sidenote-callout-content a { color: #0053d6; text-decoration: underline; }
 
 /* ================================================================== */
 /*  Figure Nodes                                                       */
@@ -1042,8 +1261,8 @@ figure:hover .figure-controls { opacity: 1; }
 }
 
 .editor-box-btn-delete:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: var(--accent-light);
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 
 /* ================================================================== */
@@ -1171,4 +1390,28 @@ figure:hover .figure-controls { opacity: 1; }
 @media (max-width: 700px) {
   .editor-sidebar { transform: translateX(-260px); }
   .editor-main { margin-left: 0; }
+}
+
+/* Narrower windows: the formatting toolbar drops to its own row instead of
+   being clipped behind the title and the action buttons. */
+@media (max-width: 1500px) {
+  :root { --topbar-height: 72px; }
+  .editor-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 38px 30px;
+    align-content: center;
+  }
+  .editor-topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .editor-topbar-center::-webkit-scrollbar { display: none; }
+  .tb-btn, .toolbar-sep { flex-shrink: 0; }
+}
+
+@media (max-width: 760px) {
+  .word-count { display: none; }
 }

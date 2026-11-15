@@ -12,7 +12,7 @@ const COMMANDS = [
   { id: 'figure', label: 'Figure', icon: '\uD83D\uDDBC', description: 'Image with caption' },
   { id: 'mathInline', label: 'Inline Math', icon: '\u03A3', description: 'Inline equation' },
   { id: 'mathDisplay', label: 'Display Math', icon: '\u222B', description: 'Block equation' },
-  { id: 'sidenote', label: 'Sidenote', icon: '*', description: 'Margin note' },
+  { id: 'sidenote', label: 'Sidenote', icon: 'a', description: 'Margin note' },
   { id: 'box', label: 'Box', icon: '▦', description: 'Coloured box with rows/columns' },
   { id: 'citation', label: 'Citation', icon: '\uD83D\uDCDA', description: 'Citation with BibTeX' },
   { id: 'hr', label: 'Divider', icon: '\u2014', description: 'Horizontal rule' },

@@ -65,6 +65,36 @@ MIME_TYPES = {
 }
 
 
+def sidenote_label(n):
+    """Sidenote markers are letters (a, b, ... z, aa ...) so they don't
+    clash with ordered-list numbers. Mirrors sidenoteLabel() in sidenote.js."""
+    try:
+        num = max(1, int(n))
+    except (TypeError, ValueError):
+        num = 1
+    out = ""
+    while num > 0:
+        num -= 1
+        out = chr(97 + num % 26) + out
+        num //= 26
+    return out
+
+
+FEEDBACK_FILE = Path(__file__).resolve().parent / "FEEDBACK.md"
+FEEDBACK_DONE_HEADING = "## Done"
+FEEDBACK_LOCK = threading.Lock()
+FEEDBACK_TEMPLATE = """# Blog Editor Feedback
+
+Notes left with the editor's Feedback button. During an upgrade, work
+through the open items, then move each one to Done (tick it and add the
+date it was fixed).
+
+## Open
+
+## Done
+"""
+
+
 def guess_mime(path):
     ext = Path(path).suffix.lower()
     return MIME_TYPES.get(ext, "application/octet-stream")
@@ -145,6 +175,8 @@ class EditorHandler(SimpleHTTPRequestHandler):
         # API routes
         if path == "/api/drafts":
             return self.api_list_drafts()
+        if path == "/api/feedback":
+            return self.api_feedback_status()
         if path.startswith("/api/drafts/") and path.endswith("/preview"):
             slug = path.split("/")[3]
             return self.api_preview(slug)
@@ -173,6 +205,8 @@ class EditorHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/drafts":
             return self.api_create_draft()
+        if path == "/api/feedback":
+            return self.api_add_feedback()
         if path.startswith("/api/drafts/") and path.endswith("/upload"):
             slug = path.split("/")[3]
             return self.api_upload_image(slug)
@@ -448,6 +482,39 @@ class EditorHandler(SimpleHTTPRequestHandler):
         self.send_json({"ok": True})
 
     # ----------------------------------------------------------------
+    #  Feedback (appended to FEEDBACK.md for the next upgrade)
+    # ----------------------------------------------------------------
+
+    def api_feedback_status(self):
+        text = FEEDBACK_FILE.read_text() if FEEDBACK_FILE.exists() else ""
+        open_section = text.split(FEEDBACK_DONE_HEADING)[0]
+        self.send_json({"open": len(re.findall(r"^- \[ \]", open_section, flags=re.M))})
+
+    def api_add_feedback(self):
+        data = self.read_json()
+        note = str(data.get("text", "")).strip()
+        if not note:
+            return self.send_error(400, "Empty feedback")
+        slug = str(data.get("slug", "")).strip()
+        if slug and not re.fullmatch(r"[a-zA-Z0-9-]+", slug):
+            slug = ""
+        # One list item; extra lines are indented so they stay inside it
+        lines = [ln.rstrip() for ln in note.splitlines() if ln.strip()]
+        where = f" (draft: {slug})" if slug else " (dashboard)"
+        entry = f"- [ ] {time.strftime('%Y-%m-%d')}{where}: {lines[0]}\n"
+        entry += "".join(f"  {ln}\n" for ln in lines[1:])
+
+        with FEEDBACK_LOCK:
+            text = FEEDBACK_FILE.read_text() if FEEDBACK_FILE.exists() else FEEDBACK_TEMPLATE
+            if FEEDBACK_DONE_HEADING in text:
+                head, tail = text.split(FEEDBACK_DONE_HEADING, 1)
+                text = head.rstrip("\n") + "\n" + entry + "\n" + FEEDBACK_DONE_HEADING + tail
+            else:
+                text = text.rstrip("\n") + "\n" + entry
+            FEEDBACK_FILE.write_text(text)
+        self.send_json({"ok": True})
+
+    # ----------------------------------------------------------------
     #  Index.html update
     # ----------------------------------------------------------------
 
@@ -603,6 +670,11 @@ class EditorHandler(SimpleHTTPRequestHandler):
                     text = f"<s>{text}</s>"
                 elif mt == "code":
                     text = f"<code>{text}</code>"
+                elif mt == "textColor":
+                    color = ma.get("color", "grey")
+                    if color not in ("grey", "red", "blue", "green", "orange", "purple"):
+                        color = "grey"
+                    text = f'<span class="blog-text-{color}">{text}</span>'
                 elif mt == "link":
                     href = self._escape(ma.get("href", ""))
                     text = f'<a href="{href}">{text}</a>'
@@ -611,7 +683,8 @@ class EditorHandler(SimpleHTTPRequestHandler):
             return f"        <p>{children}</p>\n"
         elif node_type == "heading":
             level = attrs.get("level", 2)
-            return f"        <h{level}>{children}</h{level}>\n"
+            anchor = f' id="{self._escape(attrs["id"])}"' if attrs.get("id") else ""
+            return f"        <h{level}{anchor}>{children}</h{level}>\n"
         elif node_type == "bulletList":
             return f"        <ul>\n{children}        </ul>\n"
         elif node_type == "orderedList":
@@ -633,10 +706,15 @@ class EditorHandler(SimpleHTTPRequestHandler):
             latex = attrs.get("latex", "")
             return f'        <div data-math-preview data-latex="{self._escape(latex)}" style="text-align:center;margin:1.5em 0;"></div>\n'
         elif node_type == "sidenote":
-            num = attrs.get("number", 1)
+            num = sidenote_label(attrs.get("number", 1))
             # Content is HTML (rich text), pass through directly
+            # A <span> (not <aside>) with <div> wrappers turned into <br>:
+            # block tags inside a <p> would split the sentence in two.
             content = attrs.get("content", "")
-            return f'<span class="blog-sidenote-ref">{num}</span>\n        <aside class="blog-sidenote"><span class="blog-sidenote-number">{num}</span> {content}</aside>\n'
+            content = re.sub(r"<div[^>]*>", "<br/>", content, flags=re.I)
+            content = re.sub(r"</div>", "", content, flags=re.I)
+            content = re.sub(r"^(<br/?>)+", "", content, flags=re.I)
+            return f'<span class="blog-sidenote-ref">{num}</span><span class="blog-sidenote"><span class="blog-sidenote-number">{num}</span> {content}</span>'
         elif node_type == "figure":
             src = attrs.get("src", "")
             alt = self._escape(attrs.get("alt", ""))
