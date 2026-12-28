@@ -489,6 +489,12 @@ body > div:not(.page-wrapper) > section:first-of-type .offset {
    beyond it. Above, the section caps and card+list line up at the same width. */
 #research ~ .div-block-4 {
   max-width: 760px;
+  margin-top: 20px;
+}
+
+/* The bio opens the section with no heading above it, so it needs less space */
+#research ~ .div-block-4 > .text-block-3:first-child {
+  margin-top: 0;
 }
 
 /* Drop the scroller cap inside the research section — the new layout has its
