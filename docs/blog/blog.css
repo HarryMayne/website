@@ -292,17 +292,18 @@
   text-underline-offset: 3px;
   text-decoration-color: rgba(0, 83, 214, 0.4);
   text-decoration-thickness: 1.5px;
+  /* hover box is drawn with a shadow, not padding, so links never shift the text */
   background-color: transparent;
-  padding: 2px 4px;
-  margin: 0 -1px;
-  border-radius: 3px;
-  transition: background-color 0.15s ease, text-decoration-color 0.15s ease;
+  box-shadow: 0 0 0 2px transparent;
+  border-radius: 2px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, text-decoration-color 0.15s ease;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 .blog-content a:hover {
   background-color: #e2d5c3;
+  box-shadow: 0 0 0 2px #e2d5c3;
   text-decoration-color: transparent;
 }
 

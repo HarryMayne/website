@@ -70,9 +70,9 @@ body.modal-open {
   width: 100%;
 }
 
-/* Breathing room between the hero subtitle and the social icons */
+/* Tuck the social icons up under the name (offsets the name's bottom padding) */
 .intro .logos_wrapper {
-  margin-top: 22px;
+  margin-top: -10px;
 }
 
 /* Profile photo: force square aspect for circular crop on landscape images */
@@ -80,18 +80,6 @@ body.modal-open {
   aspect-ratio: 1 / 1;
   object-fit: cover;
   object-position: 55% 25%;
-}
-
-/* Research section intro text */
-.research-intro {
-  font-size: 1.5em;
-  font-weight: 700;
-  line-height: 1.4;
-  margin-bottom: 0.2em;
-}
-
-.research-intro + .text-block-3 {
-  margin-top: 20px;
 }
 
 /* Override Webflow capitalize on publication text */
@@ -318,26 +306,25 @@ body.modal-open {
 /* Inline text links: quiet crossfade. Muted tan underline at rest;
    on hover the underline fades out as the tan box fades in. */
 .div-block-4 .text-block-3 a:not(.w-inline-block),
-.div-block-4 .research-intro a,
 .read-more-link {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: #b3a189;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
+  /* hover box is drawn with a shadow, not padding, so links never shift the text */
   background-color: transparent;
-  padding: 2px 4px;
-  margin: 0 -1px;
-  border-radius: 3px;
-  transition: background-color 0.15s ease, text-decoration-color 0.15s ease;
+  box-shadow: 0 0 0 2px transparent;
+  border-radius: 2px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, text-decoration-color 0.15s ease;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 .div-block-4 .text-block-3 a:not(.w-inline-block):hover,
-.div-block-4 .research-intro a:hover,
 .read-more-link:hover {
   background-color: #e2d5c3;
+  box-shadow: 0 0 0 2px #e2d5c3;
   text-decoration-color: transparent;
 }
 
@@ -1343,11 +1330,6 @@ body > div:not(.page-wrapper) > section:first-of-type .offset {
     width: 90%;
   }
 
-  .research-intro {
-    font-size: 1.15em;
-    text-align: center;
-  }
-
   .heading-5 {
     font-size: 1em;
     margin-top: 20px;
@@ -1468,6 +1450,34 @@ body > div:not(.page-wrapper) > section:first-of-type .offset {
 
 .thumb-scene svg {
   display: block;
+}
+
+/* --- Story Imprinting: the helpful character's bee reaches the Assistant --- */
+.si-bee {
+  transition: transform 0.5s ease;
+}
+
+.si-bee.on {
+  transform: translate(-2.5px, 41px);
+  transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.si-dots {
+  transition: opacity 0.4s ease;
+}
+
+.si-dots.on {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.7s;
+}
+
+.si-crow {
+  transition: opacity 0.4s ease;
+}
+
+.si-crow.on {
+  opacity: 0.25;
+  transition: opacity 1s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* --- A Positive Case for Faithfulness: predicted swerve vs actual path --- */
